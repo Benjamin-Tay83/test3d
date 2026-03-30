@@ -9,35 +9,27 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-  title: 'NEXUS | Immersive 3D Digital Experiences',
+  title: 'Abhinex | Where Technology Meets Simplicity & Trust',
   description:
-    'We craft cutting-edge 3D web experiences that captivate, engage, and push the boundaries of digital innovation. Explore the future of the web.',
+    'Abhinex innovates the digital world — building human-centered, AI-powered software that feels personal, simple, and trustworthy. Empowering businesses globally.',
   keywords: [
-    '3D web development',
-    'immersive experiences',
-    'Three.js',
-    'React Three Fiber',
-    'creative development',
-    'WebGL',
-    'interactive design',
+    'Abhinex',
+    'software development',
+    'AI-powered solutions',
+    'human-centered design',
+    'digital innovation',
+    'web development',
+    'simplicity',
+    'trust',
   ],
   openGraph: {
-    title: 'NEXUS | Immersive 3D Digital Experiences',
+    title: 'Abhinex | Where Technology Meets Simplicity & Trust',
     description:
-      'Crafting the future of digital experience through immersive 3D web technology.',
+      'Innovating the digital world. Building software that feels personal, simple, and built for humans.',
     type: 'website',
     locale: 'en_US',
   },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'NEXUS | Immersive 3D Digital Experiences',
-    description:
-      'Crafting the future of digital experience through immersive 3D web technology.',
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  robots: { index: true, follow: true },
 }
 
 export default function RootLayout({
