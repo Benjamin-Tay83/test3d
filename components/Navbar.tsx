@@ -27,7 +27,7 @@ export default function Navbar() {
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.8, ease: 'easeOut' }}
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled ? 'glass border-b border-white/5' : 'bg-transparent'
+        scrolled ? 'glass border-b border-white/[0.08]' : 'bg-transparent'
       }`}
     >
       <nav className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
@@ -45,7 +45,7 @@ export default function Navbar() {
             <li key={link.href}>
               <a
                 href={link.href}
-                className="text-sm text-white/50 hover:text-white transition-colors duration-300 relative group"
+                className="text-sm text-white/60 hover:text-white transition-colors duration-300 relative group"
               >
                 {link.label}
                 <span className="absolute -bottom-1 left-0 w-0 h-px bg-ax-blue group-hover:w-full transition-all duration-300" />
@@ -56,7 +56,7 @@ export default function Navbar() {
 
         <a
           href="#contact"
-          className="hidden md:inline-flex items-center px-5 py-2.5 text-sm font-medium rounded-full bg-white/5 border border-white/10 hover:border-ax-blue/40 transition-all duration-300 hover:shadow-[0_0_20px_rgba(59,130,246,0.15)]"
+          className="hidden md:inline-flex items-center px-5 py-2.5 text-sm font-medium rounded-full bg-white/[0.07] border border-white/12 hover:border-ax-blue/40 transition-all duration-300 hover:shadow-[0_0_20px_rgba(59,130,246,0.15)]"
         >
           Start a Project
         </a>
@@ -85,7 +85,7 @@ export default function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden glass border-t border-white/5 overflow-hidden"
+            className="md:hidden glass border-t border-white/[0.08] overflow-hidden"
           >
             <ul className="px-6 py-4 space-y-4">
               {navLinks.map((link) => (
@@ -93,7 +93,7 @@ export default function Navbar() {
                   <a
                     href={link.href}
                     onClick={() => setMobileOpen(false)}
-                    className="block text-white/70 hover:text-white transition-colors"
+                    className="block text-white/75 hover:text-white transition-colors"
                   >
                     {link.label}
                   </a>

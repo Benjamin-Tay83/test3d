@@ -12,7 +12,7 @@ export default function Contact() {
 
   return (
     <section id="contact" className="relative py-32 md:py-44">
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-ax-violet/[0.02] to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-ax-violet/[0.045] to-transparent pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
@@ -42,7 +42,7 @@ export default function Contact() {
               initial={{ opacity: 0, y: 20 }}
               animate={isInView ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.8, delay: 0.3 }}
-              className="mt-6 text-white/35 leading-relaxed max-w-md"
+              className="mt-6 text-white/45 leading-relaxed max-w-md"
             >
               Ready to transform your digital presence? We&apos;d love to hear
               about your vision and explore how we can bring it to life.
@@ -69,7 +69,7 @@ export default function Contact() {
                 >
                   <div className="w-2 h-2 rounded-full bg-ax-blue/50" />
                   <div>
-                    <p className="text-[10px] text-white/25 uppercase tracking-widest">
+                    <p className="text-[10px] text-white/35 uppercase tracking-widest">
                       {item.label}
                     </p>
                     <p className="text-white/70 text-sm">{item.value}</p>
@@ -111,7 +111,7 @@ export default function Contact() {
                 <div>
                   <label
                     htmlFor="name"
-                    className="block text-[10px] text-white/30 uppercase tracking-widest mb-2"
+                    className="block text-[10px] text-white/40 uppercase tracking-widest mb-2"
                   >
                     Name
                   </label>
@@ -122,14 +122,14 @@ export default function Contact() {
                     onChange={(e) =>
                       setForm({ ...form, name: e.target.value })
                     }
-                    className="w-full bg-white/[0.03] border border-white/[0.06] rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/15 focus:outline-none focus:border-ax-blue/30 transition-colors"
+                    className="w-full bg-white/[0.05] border border-white/[0.09] rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/25 focus:outline-none focus:border-ax-blue/30 transition-colors"
                     placeholder="Your name"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="email"
-                    className="block text-[10px] text-white/30 uppercase tracking-widest mb-2"
+                    className="block text-[10px] text-white/40 uppercase tracking-widest mb-2"
                   >
                     Email
                   </label>
@@ -140,14 +140,14 @@ export default function Contact() {
                     onChange={(e) =>
                       setForm({ ...form, email: e.target.value })
                     }
-                    className="w-full bg-white/[0.03] border border-white/[0.06] rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/15 focus:outline-none focus:border-ax-blue/30 transition-colors"
+                    className="w-full bg-white/[0.05] border border-white/[0.09] rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/25 focus:outline-none focus:border-ax-blue/30 transition-colors"
                     placeholder="your@email.com"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="message"
-                    className="block text-[10px] text-white/30 uppercase tracking-widest mb-2"
+                    className="block text-[10px] text-white/40 uppercase tracking-widest mb-2"
                   >
                     Message
                   </label>
@@ -158,7 +158,7 @@ export default function Contact() {
                     onChange={(e) =>
                       setForm({ ...form, message: e.target.value })
                     }
-                    className="w-full bg-white/[0.03] border border-white/[0.06] rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/15 focus:outline-none focus:border-ax-blue/30 transition-colors resize-none"
+                    className="w-full bg-white/[0.05] border border-white/[0.09] rounded-xl px-4 py-3 text-sm text-white placeholder:text-white/25 focus:outline-none focus:border-ax-blue/30 transition-colors resize-none"
                     placeholder="Tell us about your project..."
                   />
                 </div>

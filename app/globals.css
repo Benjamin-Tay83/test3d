@@ -6,7 +6,9 @@
   --ax-blue: #3B82F6;
   --ax-violet: #8B5CF6;
   --ax-amber: #F59E0B;
-  --ax-dark: #030712;
+  /* Slightly lifted from near-black — reads brighter while staying on-brand */
+  --ax-dark: #0c1424;
+  --ax-dark-mid: #111b2e;
 }
 
 * {
@@ -20,7 +22,12 @@ html {
 }
 
 body {
-  background: var(--ax-dark);
+  background: linear-gradient(
+    180deg,
+    var(--ax-dark-mid) 0%,
+    var(--ax-dark) 38%,
+    #0a111f 100%
+  );
   color: #f8fafc;
   overflow-x: hidden;
 }
@@ -46,10 +53,10 @@ body {
   }
 
   .glass {
-    background: rgba(255, 255, 255, 0.03);
+    background: rgba(255, 255, 255, 0.055);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.09);
   }
 
   .preserve-3d {
@@ -64,11 +71,11 @@ body {
   width: 200%;
   height: 70%;
   background-image:
-    linear-gradient(rgba(59, 130, 246, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(59, 130, 246, 0.06) 1px, transparent 1px);
+    linear-gradient(rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
   background-size: 80px 80px;
-  transform: perspective(500px) rotateX(65deg);
   transform-origin: center top;
+  will-change: transform;
   mask-image: linear-gradient(
     to bottom,
     transparent 5%,
@@ -98,4 +105,29 @@ body {
 section {
   position: relative;
   z-index: 1;
+}
+
+/* Used by FloatingCompanyLayer inline animation (matches tailwind.config keyframes) */
+@keyframes drift-horizontal {
+  0% {
+    transform: translateX(-18vw) translateY(0);
+  }
+  22% {
+    transform: translateX(18vw) translateY(-6px);
+  }
+  48% {
+    transform: translateX(48vw) translateY(3px);
+  }
+  72% {
+    transform: translateX(78vw) translateY(-4px);
+  }
+  100% {
+    transform: translateX(118vw) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-company-layer * {
+    animation: none !important;
+  }
 }

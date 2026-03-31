@@ -46,7 +46,7 @@ const promiseLines = [
   { text: "We don't just write code.", delay: 0 },
   { text: "We don't just launch products.", delay: 0.6 },
   {
-    text: 'We craft experiences that solve real problems',
+    text: 'We craft experiences that solve problems',
     delay: 1.2,
   },
   { text: 'and build real connections.', delay: 1.8 },
@@ -112,8 +112,8 @@ export default function Promise() {
                   i === promiseLines.length - 1
                     ? 'text-gradient-warm'
                     : i === promiseLines.length - 2
-                      ? 'text-white/90'
-                      : 'text-white/50'
+                      ? 'text-white/95'
+                      : 'text-white/55'
                 }`}
               />
             </motion.div>

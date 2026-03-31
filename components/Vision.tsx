@@ -1,19 +1,10 @@
 'use client'
 
 import { motion, useInView } from 'framer-motion'
-import { useRef, useEffect, useCallback, useState } from 'react'
+import { useRef, useEffect, useCallback } from 'react'
 import { useMousePosition } from './MouseTracker'
 
-/** Earth texture — NASA-style blue marble (Three.js examples CDN, CORS-enabled) */
-const EARTH_TEXTURE =
-  'https://threejs.org/examples/textures/planets/earth_atmos_2048.jpg'
-
-/** Major tech / business hubs (lat°, lon°) — IT space activation points */
-const IT_HUBS: {
-  name: string
-  lat: number
-  lon: number
-}[] = [
+const IT_HUBS: { name: string; lat: number; lon: number }[] = [
   { name: 'SF', lat: 37.77, lon: -122.42 },
   { name: 'NYC', lat: 40.71, lon: -74.01 },
   { name: 'London', lat: 51.51, lon: -0.13 },
@@ -30,7 +21,6 @@ function degToRad(d: number) {
   return (d * Math.PI) / 180
 }
 
-/** Project lat/lon (degrees) to 3D unit sphere, then rotate around Y, return screen + z */
 function projectPoint(
   latDeg: number,
   lonDeg: number,
@@ -41,46 +31,60 @@ function projectPoint(
 ) {
   const lat = degToRad(latDeg)
   const lon = degToRad(lonDeg) + rotationY
-
   const x = Math.cos(lat) * Math.cos(lon)
   const y = Math.sin(lat)
   const z = Math.cos(lat) * Math.sin(lon)
-
   return {
     sx: cx + x * r,
     sy: cy - y * r,
     z,
-    x3: x,
-    y3: y,
-    z3: z,
   }
 }
 
-/**
- * Canvas globe: real-world Earth texture + virtual IT grid + hub nodes + data lines
- */
+/** Dense sphere point field — reads as a continuous “infinite” dot surface */
+function buildSphereDots(): { lat: number; lon: number }[] {
+  const dots: { lat: number; lon: number }[] = []
+  for (let lat = -88; lat <= 88; lat += 4) {
+    const latRad = (lat * Math.PI) / 180
+    const numDots = Math.max(12, Math.round(52 * Math.cos(latRad)))
+    for (let j = 0; j < numDots; j++) {
+      dots.push({
+        lat: latRad,
+        lon: ((j / numDots) * 360 * Math.PI) / 180,
+      })
+    }
+  }
+  return dots
+}
+
+function strokeDashedPath(
+  c2d: CanvasRenderingContext2D,
+  points: { sx: number; sy: number }[],
+  dashOffset: number,
+  color: string,
+  width: number
+) {
+  if (points.length < 2) return
+  c2d.save()
+  c2d.strokeStyle = color
+  c2d.lineWidth = width
+  c2d.setLineDash([10, 6])
+  c2d.lineDashOffset = dashOffset
+  c2d.lineCap = 'round'
+  c2d.beginPath()
+  c2d.moveTo(points[0].sx, points[0].sy)
+  for (let i = 1; i < points.length; i++) {
+    c2d.lineTo(points[i].sx, points[i].sy)
+  }
+  c2d.stroke()
+  c2d.restore()
+}
+
 function Globe() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const mouse = useMousePosition()
   const mouseRef = useRef(mouse)
   mouseRef.current = mouse
-
-  const [texture, setTexture] = useState<HTMLImageElement | null>(null)
-  const textureRef = useRef<HTMLImageElement | null>(null)
-
-  useEffect(() => {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => {
-      textureRef.current = img
-      setTexture(img)
-    }
-    img.onerror = () => {
-      textureRef.current = null
-      setTexture(null)
-    }
-    img.src = EARTH_TEXTURE
-  }, [])
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current
@@ -88,6 +92,8 @@ function Globe() {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     const c2d = ctx
+
+    const dots = buildSphereDots()
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const w = 520
@@ -105,106 +111,75 @@ function Globe() {
     let rotation = 0
     let t = 0
     let frame: number
+    const dashPhase = { v: 0 }
 
     function render() {
       c2d.clearRect(0, 0, w, h)
       t += 0.016
-      rotation += 0.0022 + mouseRef.current.x * 0.0025
+      dashPhase.v -= 0.45
+      /* Faster spin (~2.5× previous base) + mouse */
+      rotation += 0.0058 + mouseRef.current.x * 0.0045
 
-      const img = textureRef.current
-
-      /* --- Atmosphere glow (real-world rim) --- */
-      const glow = c2d.createRadialGradient(cx, cy, r * 0.85, cx, cy, r * 1.35)
+      /* Outer atmosphere */
+      const glow = c2d.createRadialGradient(cx, cy, r * 0.88, cx, cy, r * 1.38)
       glow.addColorStop(0, 'rgba(59, 130, 246, 0)')
-      glow.addColorStop(0.7, 'rgba(59, 130, 246, 0.12)')
+      glow.addColorStop(0.65, 'rgba(59, 130, 246, 0.12)')
       glow.addColorStop(1, 'rgba(8, 47, 73, 0)')
       c2d.fillStyle = glow
       c2d.fillRect(0, 0, w, h)
 
-      /* --- Textured Earth sphere (equirectangular → sphere scanlines) --- */
       c2d.save()
       c2d.beginPath()
       c2d.arc(cx, cy, r, 0, Math.PI * 2)
       c2d.clip()
 
-      if (img && img.complete && img.naturalWidth > 0) {
-        const iw = img.naturalWidth
-        const ih = img.naturalHeight
-        const step = 3
+      /* Dark sphere interior (no photo texture) */
+      const base = c2d.createRadialGradient(
+        cx - r * 0.28,
+        cy - r * 0.22,
+        0,
+        cx,
+        cy,
+        r
+      )
+      base.addColorStop(0, '#0f172a')
+      base.addColorStop(0.55, '#0c1424')
+      base.addColorStop(1, '#0a111f')
+      c2d.fillStyle = base
+      c2d.fillRect(cx - r, cy - r, r * 2, r * 2)
 
-        for (let py = -r; py <= r; py += step) {
-          const lat = Math.asin(py / r)
-          if (Number.isNaN(lat)) continue
-          const cosLat = Math.cos(lat)
-          const rowHalf = cosLat * r
-          if (rowHalf < 0.5) continue
+      /* Point cloud surface — original “infinite dots” look */
+      for (const dot of dots) {
+        const x = Math.cos(dot.lat) * Math.cos(dot.lon + rotation)
+        const y = Math.sin(dot.lat)
+        const z = Math.cos(dot.lat) * Math.sin(dot.lon + rotation)
+        const sx = cx + x * r
+        const sy = cy - y * r
+        if (z < -0.14) continue
 
-          const v = ((lat + Math.PI / 2) / Math.PI) * (ih - 1)
-          const srcY = Math.max(0, Math.min(ih - 2, Math.floor(v)))
-
-          for (let px = -rowHalf; px <= rowHalf; px += step) {
-            const depth = Math.sqrt(r * r - py * py)
-            const lon = Math.atan2(px, depth) + rotation
-            let u = (lon + Math.PI) / (2 * Math.PI)
-            u = ((u % 1) + 1) % 1
-            const srcX = Math.floor(u * (iw - 1))
-
-            c2d.drawImage(
-              img,
-              srcX,
-              srcY,
-              Math.max(1, step),
-              1,
-              cx + px - step / 2,
-              cy + py - step / 2,
-              step + 1,
-              step + 1
-            )
-          }
-        }
-
-        /* Night-side darkening + blue IT tint on lit hemisphere */
-        const nightGrad = c2d.createRadialGradient(
-          cx - r * 0.3,
-          cy - r * 0.2,
-          0,
-          cx,
-          cy,
-          r * 1.1
-        )
-        nightGrad.addColorStop(0, 'rgba(15, 23, 42, 0.15)')
-        nightGrad.addColorStop(0.55, 'rgba(15, 23, 42, 0.35)')
-        nightGrad.addColorStop(1, 'rgba(15, 23, 42, 0.55)')
-        c2d.fillStyle = nightGrad
-        c2d.fillRect(cx - r, cy - r, r * 2, r * 2)
-
-        const itTint = c2d.createRadialGradient(cx, cy, r * 0.2, cx, cy, r)
-        itTint.addColorStop(0, 'rgba(59, 130, 246, 0.08)')
-        itTint.addColorStop(1, 'rgba(139, 92, 246, 0.04)')
-        c2d.fillStyle = itTint
-        c2d.fillRect(cx - r, cy - r, r * 2, r * 2)
-      } else {
-        /* Fallback: ocean gradient until texture loads */
-        const fb = c2d.createRadialGradient(cx - r * 0.3, cy - r * 0.3, 0, cx, cy, r)
-        fb.addColorStop(0, '#1e4976')
-        fb.addColorStop(0.5, '#0c1929')
-        fb.addColorStop(1, '#050a12')
-        c2d.fillStyle = fb
-        c2d.fillRect(cx - r, cy - r, r * 2, r * 2)
+        const depth = (z + 1) / 2
+        const size = 0.65 + depth * 2.1
+        c2d.beginPath()
+        c2d.arc(sx, sy, size, 0, Math.PI * 2)
+        c2d.fillStyle = `rgba(59, 130, 246, ${0.1 + depth * 0.48})`
+        c2d.fill()
       }
 
-      /* --- Virtual latitude / longitude grid (IT space lines) --- */
+      /* Virtual lat/lon grid (unchanged behavior) */
       c2d.globalCompositeOperation = 'screen'
-      c2d.strokeStyle = 'rgba(59, 130, 246, 0.18)'
-      c2d.lineWidth = 0.6
 
-      const latStep = 15
-      for (let la = -75; la <= 75; la += latStep) {
+      const gridStep = 12
+      c2d.lineWidth = 1.05
+      c2d.setLineDash([8, 5])
+      c2d.lineDashOffset = dashPhase.v
+
+      for (let la = -78; la <= 78; la += gridStep) {
+        c2d.strokeStyle = 'rgba(56, 189, 248, 0.36)'
         c2d.beginPath()
         let started = false
-        for (let lon = -180; lon <= 180; lon += 4) {
-          const p = projectPoint(la, lon, rotation, cx, cy, r)
-          if (p.z > -0.05) {
+        for (let lo = -180; lo <= 180; lo += 3) {
+          const p = projectPoint(la, lo, rotation, cx, cy, r)
+          if (p.z > -0.02) {
             if (!started) {
               c2d.moveTo(p.sx, p.sy)
               started = true
@@ -218,13 +193,13 @@ function Globe() {
         c2d.stroke()
       }
 
-      const lonStep = 15
-      for (let lo = -180; lo < 180; lo += lonStep) {
+      for (let lo = -180; lo < 180; lo += gridStep) {
+        c2d.strokeStyle = 'rgba(167, 139, 250, 0.32)'
         c2d.beginPath()
         let started = false
         for (let la = -89; la <= 89; la += 3) {
           const p = projectPoint(la, lo, rotation, cx, cy, r)
-          if (p.z > -0.05) {
+          if (p.z > -0.02) {
             if (!started) {
               c2d.moveTo(p.sx, p.sy)
               started = true
@@ -238,9 +213,10 @@ function Globe() {
         c2d.stroke()
       }
 
-      /* Equator highlight */
-      c2d.strokeStyle = 'rgba(139, 92, 246, 0.35)'
-      c2d.lineWidth = 1
+      c2d.setLineDash([])
+      c2d.lineDashOffset = 0
+      c2d.strokeStyle = 'rgba(34, 211, 238, 0.45)'
+      c2d.lineWidth = 1.2
       c2d.beginPath()
       let eqStarted = false
       for (let lo = -180; lo <= 180; lo += 2) {
@@ -261,20 +237,41 @@ function Globe() {
       c2d.globalCompositeOperation = 'source-over'
       c2d.restore()
 
-      /* --- Outer ring --- */
+      /* Rim */
       c2d.beginPath()
       c2d.arc(cx, cy, r + 1.5, 0, Math.PI * 2)
-      c2d.strokeStyle = 'rgba(59, 130, 246, 0.25)'
+      c2d.strokeStyle = 'rgba(56, 189, 248, 0.32)'
       c2d.lineWidth = 1.5
       c2d.stroke()
 
-      /* --- IT hubs + virtual data lines --- */
       const hubScreen = IT_HUBS.map((hub) => ({
         ...hub,
         ...projectPoint(hub.lat, hub.lon, rotation, cx, cy, r),
       }))
 
-      /* Connection graph: hub-to-hub (visible side only) */
+      /* Hub glow rings */
+      for (const hub of hubScreen) {
+        if (hub.z < -0.08) continue
+        const pulse = 0.65 + Math.sin(t * 3 + hub.lon * 0.02) * 0.22
+        const rad = 12 + pulse * 5
+        const g = c2d.createRadialGradient(hub.sx, hub.sy, 0, hub.sx, hub.sy, rad)
+        g.addColorStop(0, `rgba(34, 211, 238, ${0.28 * pulse})`)
+        g.addColorStop(0.5, `rgba(59, 130, 246, ${0.1 * pulse})`)
+        g.addColorStop(1, 'rgba(59, 130, 246, 0)')
+        c2d.fillStyle = g
+        c2d.beginPath()
+        c2d.arc(hub.sx, hub.sy, rad, 0, Math.PI * 2)
+        c2d.fill()
+        c2d.strokeStyle = `rgba(34, 211, 238, ${0.42 + hub.z * 0.25})`
+        c2d.lineWidth = 1.1
+        c2d.setLineDash([4, 3])
+        c2d.lineDashOffset = -t * 25
+        c2d.beginPath()
+        c2d.arc(hub.sx, hub.sy, 7 + pulse * 2, 0, Math.PI * 2)
+        c2d.stroke()
+        c2d.setLineDash([])
+      }
+
       const links: [number, number][] = [
         [0, 1],
         [1, 2],
@@ -290,53 +287,59 @@ function Globe() {
         [5, 9],
       ]
 
-      c2d.lineWidth = 1.2
       for (const [ia, ib] of links) {
         const a = hubScreen[ia]
         const b = hubScreen[ib]
         if (!a || !b) continue
-        if (a.z < 0.08 && b.z < 0.08) continue
-        if (a.z < -0.1 || b.z < -0.1) continue
+        if (a.z < 0.05 && b.z < 0.05) continue
+        if (a.z < -0.12 || b.z < -0.12) continue
 
-        const pulse = 0.35 + Math.sin(t * 3 + ia + ib) * 0.25
-        c2d.strokeStyle = `rgba(59, 130, 246, ${pulse * 0.45})`
-        c2d.shadowColor = 'rgba(59, 130, 246, 0.6)'
+        const steps = 28
+        const pts: { sx: number; sy: number }[] = []
+        const mcx = (a.sx + b.sx) / 2
+        const mcy = (a.sy + b.sy) / 2 - 26
+        for (let s = 0; s <= steps; s++) {
+          const u = s / steps
+          const sx =
+            (1 - u) * (1 - u) * a.sx + 2 * (1 - u) * u * mcx + u * u * b.sx
+          const sy =
+            (1 - u) * (1 - u) * a.sy + 2 * (1 - u) * u * mcy + u * u * b.sy
+          pts.push({ sx, sy })
+        }
+        if (pts.length < 2) continue
+        const pulse = 0.45 + Math.sin(t * 2.5 + ia) * 0.22
+        c2d.shadowColor = 'rgba(56, 189, 248, 0.4)'
         c2d.shadowBlur = 6
-
-        c2d.beginPath()
-        c2d.moveTo(a.sx, a.sy)
-        const mx = (a.sx + b.sx) / 2
-        const my = (a.sy + b.sy) / 2 - 18 - Math.sin(t * 2 + ia) * 6
-        c2d.quadraticCurveTo(mx, my, b.sx, b.sy)
-        c2d.stroke()
+        strokeDashedPath(
+          c2d,
+          pts,
+          dashPhase.v * 1.5 + ia * 4,
+          `rgba(56, 189, 248, ${0.58 * pulse})`,
+          1.75
+        )
         c2d.shadowBlur = 0
       }
 
-      /* Hub nodes */
       for (const hub of hubScreen) {
         if (hub.z < -0.12) continue
-
-        const pulse = 0.6 + Math.sin(t * 4 + hub.lon) * 0.35
-        const br = hub.z > 0.15 ? 1.1 : 0.75
-
+        const pulse = 0.5 + Math.sin(t * 4 + hub.lon) * 0.32
+        const br = hub.z > 0.12 ? 1.12 : 0.78
         c2d.beginPath()
-        c2d.arc(hub.sx, hub.sy, 5 * br, 0, Math.PI * 2)
-        c2d.fillStyle = `rgba(251, 191, 36, ${0.5 + pulse * 0.35})`
-        c2d.shadowColor = 'rgba(251, 191, 36, 0.9)'
+        c2d.arc(hub.sx, hub.sy, 5.2 * br, 0, Math.PI * 2)
+        c2d.fillStyle = `rgba(251, 191, 36, ${0.62 + pulse * 0.28})`
+        c2d.shadowColor = 'rgba(34, 211, 238, 0.75)'
         c2d.shadowBlur = 12
         c2d.fill()
         c2d.shadowBlur = 0
-
         c2d.beginPath()
-        c2d.arc(hub.sx, hub.sy, 2.2, 0, Math.PI * 2)
-        c2d.fillStyle = 'rgba(255, 255, 255, 0.95)'
+        c2d.arc(hub.sx, hub.sy, 2.1, 0, Math.PI * 2)
+        c2d.fillStyle = '#fff'
         c2d.fill()
-
-        if (hub.z > 0.05) {
+        if (hub.z > 0.04) {
           c2d.font = '600 9px system-ui, sans-serif'
-          c2d.fillStyle = 'rgba(248, 250, 252, 0.85)'
+          c2d.fillStyle = 'rgba(226, 232, 240, 0.95)'
           c2d.textAlign = 'center'
-          c2d.fillText(hub.name, hub.sx, hub.sy - 12)
+          c2d.fillText(hub.name, hub.sx, hub.sy - 13)
         }
       }
 
@@ -350,13 +353,13 @@ function Globe() {
   useEffect(() => {
     const cleanup = draw()
     return cleanup
-  }, [draw, texture])
+  }, [draw])
 
   return (
     <canvas
       ref={canvasRef}
       className="w-[300px] h-[300px] md:w-[400px] md:h-[400px] lg:w-[520px] lg:h-[520px] mx-auto"
-      aria-label="Rotating Earth with global IT network"
+      aria-label="Point-cloud globe with IT hub network"
     />
   )
 }
@@ -384,9 +387,9 @@ export default function Vision() {
             Empowering Businesses{' '}
             <span className="text-gradient">Globally</span>
           </h2>
-          <p className="mt-4 text-white/35 max-w-xl mx-auto">
-            A connected world — real geography, virtual infrastructure, and IT
-            hubs linked across continents.
+          <p className="mt-4 text-white/45 max-w-xl mx-auto">
+            A dense field of points forms the globe; hubs stay linked by virtual
+            data paths as it spins.
           </p>
         </motion.div>
 
@@ -418,7 +421,7 @@ export default function Vision() {
                 }}
               >
                 <p className="text-lg font-bold text-gradient">{stat.value}</p>
-                <p className="text-[10px] text-white/30 uppercase tracking-wider">
+                <p className="text-[10px] text-white/40 uppercase tracking-wider">
                   {stat.label}
                 </p>
               </motion.div>
@@ -426,9 +429,8 @@ export default function Vision() {
           })}
         </motion.div>
 
-        <p className="text-center text-xs text-white/25 mt-6 max-w-md mx-auto">
-          Earth imagery maps to the globe; amber nodes mark IT hubs. Curved
-          lines show virtual data paths between regions.
+        <p className="text-center text-xs text-white/35 mt-6 max-w-lg mx-auto tracking-wide">
+          Point-cloud surface · virtual grid · hub-to-hub connections preserved
         </p>
       </div>
     </section>

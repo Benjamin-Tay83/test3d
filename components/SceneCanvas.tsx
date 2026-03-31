@@ -51,7 +51,7 @@ export default function SceneCanvas() {
         alpha: true,
         powerPreference: 'default',
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.2,
+        toneMappingExposure: 1.28,
         failIfMajorPerformanceCaveat: false,
       }}
       style={{

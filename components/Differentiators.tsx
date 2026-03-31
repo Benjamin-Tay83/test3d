@@ -2,6 +2,7 @@
 
 import { motion, useInView } from 'framer-motion'
 import { useRef, useState, useCallback } from 'react'
+import { useMousePosition } from './MouseTracker'
 
 const features = [
   {
@@ -54,8 +55,7 @@ const features = [
   },
 ]
 
-/* 3D Technique #4: Perspective Tilt Cards — cards rotate in 3D following cursor
-   with a dynamic light reflection on the surface */
+/* Hover: slight scale + rotateX (hinge around horizontal axis — top into screen, bottom toward viewer) */
 function TiltCard({
   feature,
   index,
@@ -65,77 +65,84 @@ function TiltCard({
 }) {
   const cardRef = useRef(null)
   const isInView = useInView(cardRef, { once: true, margin: '-80px' })
-  const [tilt, setTilt] = useState({ x: 0, y: 0, lx: 50, ly: 50 })
+  const [hovered, setHovered] = useState(false)
+  const [tilt, setTilt] = useState({ lx: 50, ly: 50 })
 
-  const handleMouseMove = useCallback(
-    (e: React.MouseEvent<HTMLDivElement>) => {
-      const rect = e.currentTarget.getBoundingClientRect()
-      const x = (e.clientX - rect.left) / rect.width
-      const y = (e.clientY - rect.top) / rect.height
-      setTilt({
-        x: (y - 0.5) * -15,
-        y: (x - 0.5) * 15,
-        lx: x * 100,
-        ly: y * 100,
-      })
-    },
-    []
-  )
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = (e.clientX - rect.left) / rect.width
+    const y = (e.clientY - rect.top) / rect.height
+    setTilt({ lx: x * 100, ly: y * 100 })
+  }, [])
 
   const handleMouseLeave = useCallback(() => {
-    setTilt({ x: 0, y: 0, lx: 50, ly: 50 })
+    setHovered(false)
+    setTilt({ lx: 50, ly: 50 })
   }, [])
+
+  const scale = hovered ? 1.04 : 1
+  /* Negative rotateX: top into screen, bottom toward viewer */
+  const rotateX = hovered ? -8 : 0
 
   return (
     <motion.div
       ref={cardRef}
-      initial={{ opacity: 0, y: 60, rotateX: 15 }}
-      animate={isInView ? { opacity: 1, y: 0, rotateX: 0 } : {}}
+      initial={{ opacity: 0, y: 60 }}
+      animate={isInView ? { opacity: 1, y: 0 } : {}}
       transition={{
         duration: 0.8,
         delay: index * 0.12,
         ease: [0.25, 0.1, 0.25, 1],
       }}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      className="group relative rounded-2xl glass overflow-hidden cursor-default"
-      style={{
-        transform: `perspective(1000px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
-        transition: 'transform 0.15s ease-out',
-        transformStyle: 'preserve-3d',
-      }}
+      className="h-full"
     >
-      {/* Dynamic light reflection */}
+      {/* Inner wrapper: Framer’s translateY lives on the outer motion.div; hover 3D
+          transform must be here or Framer overwrites style.transform on motion */}
       <div
-        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
+        onMouseEnter={() => setHovered(true)}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={handleMouseLeave}
+        className="group relative h-full rounded-2xl glass overflow-hidden cursor-default"
         style={{
-          background: `radial-gradient(circle at ${tilt.lx}% ${tilt.ly}%, rgba(255,255,255,0.06) 0%, transparent 60%)`,
+          transform: `perspective(1100px) scale(${scale}) rotateX(${rotateX}deg)`,
+          transition: 'transform 0.32s cubic-bezier(0.25, 0.46, 0.45, 0.94)',
+          transformStyle: 'preserve-3d',
+          transformOrigin: 'center center',
+          willChange: 'transform',
         }}
-      />
-
-      <div className="relative p-7 md:p-8" style={{ transform: 'translateZ(20px)' }}>
+      >
+        {/* Dynamic light reflection */}
         <div
-          className="w-12 h-12 rounded-xl flex items-center justify-center mb-5"
+          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
           style={{
-            background: `${feature.color}15`,
-            color: feature.color,
+            background: `radial-gradient(circle at ${tilt.lx}% ${tilt.ly}%, rgba(255,255,255,0.12) 0%, transparent 60%)`,
           }}
-        >
-          {feature.icon}
-        </div>
-        <h3 className="text-lg font-semibold mb-3">{feature.title}</h3>
-        <p className="text-white/35 text-sm leading-relaxed">
-          {feature.description}
-        </p>
-      </div>
+        />
 
-      {/* Bottom accent line */}
-      <div
-        className="absolute bottom-0 left-0 right-0 h-px opacity-30"
-        style={{
-          background: `linear-gradient(90deg, transparent, ${feature.color}, transparent)`,
-        }}
-      />
+        <div className="relative p-7 md:p-8" style={{ transform: 'translateZ(12px)' }}>
+          <div
+            className="w-12 h-12 rounded-xl flex items-center justify-center mb-5"
+            style={{
+              background: `${feature.color}15`,
+              color: feature.color,
+            }}
+          >
+            {feature.icon}
+          </div>
+          <h3 className="text-lg font-semibold mb-3">{feature.title}</h3>
+          <p className="text-white/45 text-sm leading-relaxed">
+            {feature.description}
+          </p>
+        </div>
+
+        {/* Bottom accent line */}
+        <div
+          className="absolute bottom-0 left-0 right-0 h-px opacity-30"
+          style={{
+            background: `linear-gradient(90deg, transparent, ${feature.color}, transparent)`,
+          }}
+        />
+      </div>
     </motion.div>
   )
 }
@@ -143,10 +150,38 @@ function TiltCard({
 export default function Differentiators() {
   const headerRef = useRef(null)
   const isHeaderInView = useInView(headerRef, { once: true, margin: '-100px' })
+  const mouse = useMousePosition()
+
+  const mx = mouse.x
+  const my = mouse.y
+  /* Subtle gradient field — anchor positions follow cursor (normalized -1…1) */
+  const bgGradient = `
+    radial-gradient(ellipse 88% 72% at ${50 + mx * 42}% ${50 + my * 34}%,
+      rgba(59, 130, 246, 0.13) 0%,
+      transparent 58%),
+    radial-gradient(ellipse 78% 58% at ${50 - mx * 32}% ${50 - my * 26}%,
+      rgba(139, 92, 246, 0.11) 0%,
+      transparent 52%),
+    radial-gradient(ellipse 55% 48% at ${50 + my * 22}% ${50 - mx * 18}%,
+      rgba(16, 185, 129, 0.07) 0%,
+      transparent 48%),
+    radial-gradient(ellipse 50% 40% at ${50 - my * 20}% ${50 + mx * 24}%,
+      rgba(245, 158, 11, 0.05) 0%,
+      transparent 45%),
+    linear-gradient(180deg,
+      rgba(12, 20, 36, 0.38) 0%,
+      transparent 42%,
+      rgba(12, 20, 36, 0.32) 100%)
+  `
 
   return (
-    <section id="differentiators" className="relative py-32 md:py-44">
-      <div className="max-w-7xl mx-auto px-6">
+    <section id="differentiators" className="relative py-32 md:py-44 overflow-hidden">
+      <div
+        className="pointer-events-none absolute inset-0 -z-0"
+        style={{ background: bgGradient }}
+        aria-hidden
+      />
+      <div className="relative z-10 max-w-7xl mx-auto px-6">
         <motion.div
           ref={headerRef}
           initial={{ opacity: 0, y: 40 }}
@@ -161,7 +196,7 @@ export default function Differentiators() {
             What Makes Us{' '}
             <span className="text-gradient-warm">Different</span>
           </h2>
-          <p className="mt-4 text-white/35 max-w-lg mx-auto">
+          <p className="mt-4 text-white/45 max-w-lg mx-auto">
             Most software companies stop at functionality. We take a different
             path.
           </p>
@@ -179,3 +214,4 @@ export default function Differentiators() {
     </section>
   )
 }
+

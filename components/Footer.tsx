@@ -8,7 +8,7 @@ export default function Footer() {
   const isInView = useInView(ref, { once: true, margin: '-50px' })
 
   return (
-    <footer className="relative border-t border-white/5">
+    <footer className="relative border-t border-white/[0.08]">
       <div className="max-w-7xl mx-auto px-6 py-16">
         <motion.div
           ref={ref}
@@ -26,7 +26,7 @@ export default function Footer() {
                 Abhi<span className="text-gradient">nex</span>
               </span>
             </div>
-            <p className="text-sm text-white/25 leading-relaxed">
+            <p className="text-sm text-white/35 leading-relaxed">
               Where Technology Meets Simplicity &amp; Trust. Building software
               that adapts to you.
             </p>
@@ -62,7 +62,7 @@ export default function Footer() {
             },
           ].map((group) => (
             <div key={group.title}>
-              <h4 className="text-xs font-semibold text-white/40 uppercase tracking-widest mb-4">
+              <h4 className="text-xs font-semibold text-white/50 uppercase tracking-widest mb-4">
                 {group.title}
               </h4>
               <ul className="space-y-2.5">
@@ -70,7 +70,7 @@ export default function Footer() {
                   <li key={link.label}>
                     <a
                       href={link.href}
-                      className="text-sm text-white/25 hover:text-ax-blue transition-colors duration-300"
+                      className="text-sm text-white/35 hover:text-ax-blue transition-colors duration-300"
                     >
                       {link.label}
                     </a>
@@ -81,11 +81,11 @@ export default function Footer() {
           ))}
         </motion.div>
 
-        <div className="mt-16 pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-white/15">
+        <div className="mt-16 pt-8 border-t border-white/[0.08] flex flex-col md:flex-row items-center justify-between gap-4">
+          <p className="text-xs text-white/25">
             &copy; {new Date().getFullYear()} Abhinex. All rights reserved.
           </p>
-          <p className="text-xs text-white/15">
+          <p className="text-xs text-white/25">
             Where Technology Meets Simplicity &amp; Trust
           </p>
         </div>

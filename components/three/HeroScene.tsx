@@ -2,14 +2,7 @@
 
 import { useRef, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import {
-  Float,
-  Stars,
-  PerspectiveCamera,
-  View,
-  MeshDistortMaterial,
-  Sphere,
-} from '@react-three/drei'
+import { Float, Stars, PerspectiveCamera, View } from '@react-three/drei'
 import * as THREE from 'three'
 import { useMousePosition } from '../MouseTracker'
 
@@ -167,91 +160,6 @@ function ParticleCloudViolet({ count = 80 }: { count?: number }) {
   )
 }
 
-/** Central focal — morphing sphere + rings (trust / innovation metaphor) */
-function CentralFocus() {
-  const group = useRef<THREE.Group>(null)
-  const blob = useRef<THREE.Mesh>(null)
-
-  useFrame((state) => {
-    if (!group.current || !blob.current) return
-    const mx = smoothed.x
-    const my = smoothed.y
-    const t = state.clock.elapsedTime
-    group.current.rotation.y = t * 0.08 + my * 0.35
-    group.current.rotation.x = mx * -0.28 + Math.sin(t * 0.3) * 0.05
-    blob.current.rotation.y = t * 0.12 + mx * 0.4
-    blob.current.rotation.x = t * 0.06 + my * 0.25
-  })
-
-  return (
-    <group ref={group}>
-      <Float speed={1.5} rotationIntensity={0.35} floatIntensity={0.6}>
-        <Sphere ref={blob} args={[1.35, 96, 96]}>
-          <MeshDistortMaterial
-            color="#2563eb"
-            roughness={0.12}
-            metalness={0.92}
-            distort={0.42}
-            speed={2.8}
-            envMapIntensity={1.1}
-          />
-        </Sphere>
-      </Float>
-      {/* Orbital rings — react strongly to cursor */}
-      <TorusRing radius={2.2} tube={0.015} color="#3B82F6" speed={0.4} axis="y" />
-      <TorusRing radius={2.65} tube={0.012} color="#8B5CF6" speed={-0.28} axis="x" />
-      <TorusRing radius={3.1} tube={0.01} color="#F59E0B" speed={0.22} axis="z" />
-    </group>
-  )
-}
-
-function TorusRing({
-  radius,
-  tube,
-  color,
-  speed,
-  axis,
-}: {
-  radius: number
-  tube: number
-  color: string
-  speed: number
-  axis: 'x' | 'y' | 'z'
-}) {
-  const ref = useRef<THREE.Mesh>(null)
-
-  useFrame((state) => {
-    if (!ref.current) return
-    const t = state.clock.elapsedTime * speed
-    const mx = smoothed.x
-    const my = smoothed.y
-    if (axis === 'y') {
-      ref.current.rotation.x = Math.PI / 2.4 + mx * 0.4
-      ref.current.rotation.z = t + my * 0.5
-    } else if (axis === 'x') {
-      ref.current.rotation.y = t + my * 0.35
-      ref.current.rotation.x = mx * 0.35
-    } else {
-      ref.current.rotation.x = t + mx * 0.3
-      ref.current.rotation.y = my * 0.4
-    }
-  })
-
-  return (
-    <mesh ref={ref}>
-      <torusGeometry args={[radius, tube, 32, 128]} />
-      <meshStandardMaterial
-        color={color}
-        emissive={color}
-        emissiveIntensity={2.2}
-        toneMapped={false}
-        transparent
-        opacity={0.85}
-      />
-    </mesh>
-  )
-}
-
 /** Foreground wireframe shapes — strongest parallax */
 function FloatingShapes() {
   const group = useRef<THREE.Group>(null)
@@ -356,7 +264,6 @@ function HeroContent() {
         <ParticleCloud />
         <ParticleCloudViolet />
       </group>
-      <CentralFocus />
       <FloatingShapes />
     </>
   )

@@ -8,6 +8,8 @@ import Promise from '@/components/Promise'
 import Contact from '@/components/Contact'
 import Footer from '@/components/Footer'
 import { MouseProvider } from '@/components/MouseTracker'
+import FloatingCompanyLayer from '@/components/FloatingCompanyLayer'
+import CenterParticleBurst from '@/components/CenterParticleBurst'
 
 const SceneCanvas = dynamic(
   () => import('@/components/SceneCanvas'),
@@ -28,6 +30,8 @@ export default function Home() {
           <Contact />
           <Footer />
         </main>
+        <CenterParticleBurst />
+        <FloatingCompanyLayer />
         <SceneCanvas />
       </div>
     </MouseProvider>

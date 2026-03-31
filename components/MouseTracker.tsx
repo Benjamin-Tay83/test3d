@@ -67,7 +67,7 @@ export function MouseProvider({ children }: { children: ReactNode }) {
           left: position.cx - 250,
           top: position.cy - 250,
           background:
-            'radial-gradient(circle, rgba(59,130,246,0.05) 0%, rgba(139,92,246,0.025) 40%, transparent 70%)',
+            'radial-gradient(circle, rgba(59,130,246,0.07) 0%, rgba(139,92,246,0.04) 40%, transparent 70%)',
           transition: 'left 0.12s ease-out, top 0.12s ease-out',
         }}
       />
